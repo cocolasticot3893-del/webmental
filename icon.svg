@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="WebMental">
+  <defs>
+    <linearGradient id="wm-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#22c55e" />
+    </linearGradient>
+    <linearGradient id="wm-wave" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#7dd3fc" />
+      <stop offset="100%" stop-color="#22c55e" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#060d18" />
+  <circle cx="256" cy="256" r="184" fill="none" stroke="url(#wm-ring)" stroke-width="18" stroke-dasharray="920 140" stroke-linecap="round" opacity="0.92" />
+  <circle cx="256" cy="256" r="144" fill="none" stroke="#1e293b" stroke-width="4" />
+  <path
+    d="M170 258 C170 194, 214 154, 256 154 C298 154, 342 194, 342 258 C342 308, 312 346, 256 346 C200 346, 170 308, 170 258 Z"
+    fill="#0c192c"
+    stroke="#38bdf8"
+    stroke-width="10"
+  />
+  <path
+    d="M138 256 L192 256 L216 206 L246 312 L274 188 L302 280 L322 256 L374 256"
+    fill="none"
+    stroke="url(#wm-wave)"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="256" cy="112" r="10" fill="#22c55e" />
+</svg>

@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#060d18" />
+    <meta name="description" content="WebMental — Préparation mentale sportive : cockpit JITAI, plans Si-Alors, imagerie PETTLEP, Brain Endurance Training (BET) et suivi de transfert." />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://intervals.icu https://generativelanguage.googleapis.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self';"
+    />
+    <title>WebMental — Préparation Mentale Sport</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./errorGuard.js" defer></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img class="brand-icon" src="./icon.svg" alt="" width="28" height="28" />
+        <div>
+          <h1 class="brand-title">WebMental</h1>
+          <p class="brand-subtitle">Régulation mentale &amp; BET</p>
+        </div>
+      </div>
+      <div class="topbar-status" aria-label="État système et capteurs">
+        <span id="network-badge" class="badge badge-neutral" aria-live="polite">Réseau : —</span>
+        <button id="outbox-flush-btn" type="button" class="btn btn-chip">Outbox : 0</button>
+        <span id="intervals-badge" class="badge badge-neutral" aria-live="polite">Intervals : —</span>
+        <button id="ble-hr-btn" type="button" class="btn btn-chip">BLE HR : —</button>
+        <a class="topbar-link" href="../neuro-readiness/index.html" target="_blank" rel="noopener">PVT 90s ↗</a>
+        <button id="install-btn" type="button" class="btn btn-primary btn-sm" hidden>Installer</button>
+      </div>
+    </header>
+
+    <div id="global-error-banner" class="error-banner" role="alert" hidden></div>
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+    <nav class="tabbar" role="tablist" aria-label="Sections WebMental">
+      <button id="tab-btn-cockpit" class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-cockpit" data-tab="cockpit">
+        Cockpit JITAI
+      </button>
+      <button id="tab-btn-forge" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-forge" data-tab="forge">
+        Forge Terrain
+      </button>
+      <button id="tab-btn-bet" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-bet" data-tab="bet">
+        BET
+      </button>
+      <button id="tab-btn-debrief" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-debrief" data-tab="debrief">
+        Débrief &amp; Transfert
+      </button>
+      <button id="tab-btn-settings" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-settings" data-tab="settings">
+        Réglages
+      </button>
+    </nav>
+
+    <main class="main-container">
+      <!-- 1. COCKPIT JITAI -->
+      <section id="panel-cockpit" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-cockpit">
+        <div class="grid-two">
+          <article class="card">
+            <div class="card-header">
+              <h2>État &amp; Synchro Intervals.icu</h2>
+              <button id="sync-intervals-btn" type="button" class="btn btn-primary">Synchro Intervals 1-clic</button>
+            </div>
+            <div class="readiness-summary">
+              <div class="readiness-gauge">
+                <span class="kpi-label">Disponibilité mentale</span>
+                <strong id="readiness-score-value" class="kpi-value">—</strong>
+                <span id="readiness-state-badge" class="badge badge-neutral">—</span>
+              </div>
+              <dl class="metrics-mini-grid">
+                <div>
+                  <dt>VFC (rMSSD)</dt>
+                  <dd id="metric-hrv-today">—</dd>
+                </div>
+                <div>
+                  <dt>Sommeil</dt>
+                  <dd id="metric-sleep">—</dd>
+                </div>
+                <div>
+                  <dt>TSB (Fraîcheur)</dt>
+                  <dd id="metric-tsb">—</dd>
+                </div>
+                <div>
+                  <dt>Séances du jour</dt>
+                  <dd id="metric-today-activities">0</dd>
+                </div>
+              </dl>
+            </div>
+            <div id="today-activities-list" class="chip-list" aria-live="polite"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Paramètres JITAI</h2>
+            </div>
+            <form id="jitai-form" class="stack-md">
+              <div class="field-group">
+                <label class="field-label" for="input-arousal">
+                  Activation subjective : <strong id="label-arousal">5</strong> / 10
+                </label>
+                <input id="input-arousal" class="range-input" type="range" min="1" max="10" step="1" value="5" />
+                <div class="range-hints">
+                  <span>1 (Apathie)</span>
+                  <span>5 (Calme alerte)</span>
+                  <span>10 (Surexcitation)</span>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="input-mental-fatigue">
+                  Fatigue mentale perçue : <strong id="label-mental-fatigue">5</strong> / 10
+                </label>
+                <input id="input-mental-fatigue" class="range-input" type="range" min="1" max="10" step="1" value="5" />
+                <div class="range-hints">
+                  <span>1 (Frais)</span>
+                  <span>5 (Modérée)</span>
+                  <span>10 (Épuisé ≥8 = Garde-fou CNS)</span>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="select-jitai-context">Contexte d'intervention</label>
+                <select id="select-jitai-context" class="text-input"></select>
+                <p id="context-short-desc" class="helper-text"></p>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="input-custom-goal">Objectif libre (optionnel)</label>
+                <input
+                  id="input-custom-goal"
+                  class="text-input"
+                  type="text"
+                  maxlength="120"
+                  placeholder="Ex. : Rester fluide sur les 3 derniers blocs au seuil"
+                />
+              </div>
+
+              <div class="action-row">
+                <button id="btn-generate-deterministic" type="button" class="btn btn-secondary">
+                  Générer (Déterministe)
+                </button>
+                <button id="btn-generate-gemini" type="button" class="btn btn-primary">
+                  Générer (Gemini)
+                </button>
+              </div>
+            </form>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 id="coaching-protocol-title">Protocole recommandé</h2>
+              <p id="coaching-source-meta" class="helper-text">Aucune session générée.</p>
+            </div>
+            <label class="toggle-inline" for="toggle-speech-audio">
+              <input id="toggle-speech-audio" type="checkbox" />
+              <span>Guidage vocal (Web Speech)</span>
+            </label>
+          </div>
+
+          <div id="coaching-warnings" class="alert-list" aria-live="polite"></div>
+          <p id="coaching-rationale" class="rationale-box"></p>
+
+          <div class="player-box" aria-live="polite">
+            <div class="player-top">
+              <div>
+                <span class="kpi-label">Étape en cours</span>
+                <strong id="player-step-label" class="player-step-title">Prêt</strong>
+              </div>
+              <div class="player-clock">
+                <span id="player-remaining-time">00:00</span>
+              </div>
+            </div>
+
+            <div class="breath-visual">
+              <div id="breath-orb" class="breath-orb" data-phase="idle">
+                <span id="breath-phase-text">En attente</span>
+                <small id="breath-pattern-text">—</small>
+              </div>
+              <div class="breath-cue-panel">
+                <p id="player-step-cue" class="cue-text">Générez un protocole ou sélectionnez un bloc pour lancer le chronomètre.</p>
+                <progress id="player-progress" class="progress-bar" max="100" value="0"></progress>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button id="player-start-btn" type="button" class="btn btn-primary">Démarrer</button>
+              <button id="player-pause-btn" type="button" class="btn btn-secondary" disabled>Pause</button>
+              <button id="player-reset-btn" type="button" class="btn btn-ghost">Réinitialiser</button>
+              <button id="player-complete-btn" type="button" class="btn btn-success">Marquer terminé</button>
+            </div>
+          </div>
+
+          <div class="grid-two">
+            <div class="subcard">
+              <h3>Discours interne recommandé (Self-Talk)</h3>
+              <ul id="coaching-selftalk-list" class="clean-list"></ul>
+            </div>
+            <div class="subcard">
+              <h3>Plans Si-Alors activés</h3>
+              <ul id="coaching-ifthen-list" class="clean-list"></ul>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 2. FORGE TERRAIN -->
+      <section id="panel-forge" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-forge" hidden>
+        <div class="grid-two">
+          <article class="card">
+            <div class="card-header">
+              <h2>Plans « Si-Alors » (Implémentation d'intentions)</h2>
+              <select id="filter-ifthen-category" class="text-input compact-select" aria-label="Filtrer par catégorie">
+                <option value="all">Toutes catégories</option>
+                <option value="pain">Douleur (pain)</option>
+                <option value="pacing">Allure (pacing)</option>
+                <option value="doubt">Doute (doubt)</option>
+                <option value="technical">Technique (technical)</option>
+                <option value="environment">Environnement (environment)</option>
+                <option value="rival">Adversaire (rival)</option>
+              </select>
+            </div>
+
+            <div id="ifthen-list" class="stack-sm"></div>
+
+            <form id="ifthen-add-form" class="subcard stack-sm">
+              <h3>Ajouter un plan Si-Alors</h3>
+              <div class="grid-two-compact">
+                <div class="field-group">
+                  <label class="field-label" for="new-ifthen-category">Catégorie</label>
+                  <select id="new-ifthen-category" class="text-input">
+                    <option value="pain">Douleur (pain)</option>
+                    <option value="pacing">Allure (pacing)</option>
+                    <option value="doubt">Doute (doubt)</option>
+                    <option value="technical">Technique (technical)</option>
+                    <option value="environment">Environnement (environment)</option>
+                    <option value="rival">Adversaire (rival)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="new-ifthen-selftalk">Type Self-Talk</label>
+                  <select id="new-ifthen-selftalk" class="text-input">
+                    <option value="instructional">Instructionnel</option>
+                    <option value="motivational">Motivationnel</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="new-ifthen-trigger">Déclencheur (SI...)</label>
+                <input id="new-ifthen-trigger" class="text-input" type="text" maxlength="220" required placeholder="SI mes épaules montent dans la côte..." />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="new-ifthen-action">Réponse (ALORS...)</label>
+                <input id="new-ifthen-action" class="text-input" type="text" maxlength="220" required placeholder="ALORS j'expire longuement et je relâche la prise." />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="new-ifthen-cue">Mot-clé d'ancrage</label>
+                <input id="new-ifthen-cue" class="text-input" type="text" maxlength="40" required placeholder="Ex. : FLUIDE" />
+              </div>
+              <p id="ifthen-form-error" class="form-error" hidden></p>
+              <button type="submit" class="btn btn-primary">Ajouter le plan Si-Alors</button>
+            </form>
+          </article>
+
+          <div class="stack-md">
+            <article class="card">
+              <div class="card-header">
+                <h2>Cartes Self-Talk</h2>
+              </div>
+              <div class="grid-two-compact">
+                <div class="subcard">
+                  <span class="badge badge-info">Instructionnel</span>
+                  <p class="helper-text">Centré sur l'exécution motrice, la cadence, la posture et le point de mire.</p>
+                  <ul id="selftalk-instructional-list" class="clean-list"></ul>
+                </div>
+                <div class="subcard">
+                  <span class="badge badge-success">Motivationnel</span>
+                  <p class="helper-text">Centré sur l'engagement, la confiance tranquille et la persévérance.</p>
+                  <ul id="selftalk-motivational-list" class="clean-list"></ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Constructeur / Lecteur PETTLEP (7 dimensions)</h2>
+              </div>
+              <form id="pettlep-form" class="stack-sm">
+                <div class="grid-two-compact">
+                  <div class="field-group">
+                    <label class="field-label" for="pettlep-sport">Discipline</label>
+                    <select id="pettlep-sport" class="text-input">
+                      <option value="ride">Cyclisme (ride)</option>
+                      <option value="run">Course à pied (run)</option>
+                      <option value="swim">Natation (swim)</option>
+                      <option value="default">Générique (default)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="pettlep-duration">Durée (sec)</label>
+                    <input id="pettlep-duration" class="text-input" type="number" min="30" max="1200" step="30" value="180" />
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="pettlep-task">Séquence / Tâche cible</label>
+                  <input id="pettlep-task" class="text-input" type="text" maxlength="120" value="Bloc seuil 10 min" />
+                </div>
+                <button type="submit" class="btn btn-secondary">Construire le script PETTLEP</button>
+              </form>
+              <div id="pettlep-output" class="stack-sm"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. BET (Brain Endurance Training) -->
+      <section id="panel-bet" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-bet" hidden>
+        <div class="grid-two">
+          <article class="card">
+            <div class="card-header">
+              <h2>Configuration BET</h2>
+              <span id="bet-cns-warning" class="badge badge-warning" hidden>Garde-fou SNC actif (fatigue élevée)</span>
+            </div>
+            <form id="bet-config-form" class="stack-sm">
+              <div class="grid-two-compact">
+                <div class="field-group">
+                  <label class="field-label" for="bet-mode">Protocole cognitif</label>
+                  <select id="bet-mode" class="text-input">
+                    <option value="stroop">Stroop (Inhibition sémantique)</option>
+                    <option value="gonogo">Go / No-Go (Inhibition motrice)</option>
+                    <option value="mixed">Mixte (Blocs alternés x5)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="bet-duration">Durée (min)</label>
+                  <select id="bet-duration" class="text-input">
+                    <option value="3">3 min</option>
+                    <option value="5" selected>5 min</option>
+                    <option value="10">10 min</option>
+                    <option value="15">15 min</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid-two-compact">
+                <div class="field-group">
+                  <label class="field-label" for="bet-placement">Placement séance</label>
+                  <select id="bet-placement" class="text-input">
+                    <option value="pre_workout">Pré-séance</option>
+                    <option value="inter_set">Inter-séries</option>
+                    <option value="post_workout" selected>Post-séance</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="bet-pre-rpe">RPE avant BET (1..10)</label>
+                  <input id="bet-pre-rpe" class="text-input" type="number" min="1" max="10" value="4" />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="bet-post-rpe">RPE après BET (1..10, modifiable en fin de bloc)</label>
+                <input id="bet-post-rpe" class="text-input" type="number" min="1" max="10" value="6" />
+              </div>
+
+              <div class="action-row">
+                <button id="bet-start-btn" type="button" class="btn btn-primary">Démarrer BET</button>
+                <button id="bet-stop-btn" type="button" class="btn btn-danger" disabled>Arrêter &amp; Clôturer</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Télémétrie temps réel</h2>
+              <span id="bet-timer-display" class="badge badge-info">05:00</span>
+            </div>
+            <dl class="metrics-mini-grid">
+              <div>
+                <dt>Essais</dt>
+                <dd id="bet-live-trials">0</dd>
+              </div>
+              <div>
+                <dt>Précision</dt>
+                <dd id="bet-live-accuracy">—</dd>
+              </div>
+              <div>
+                <dt>Latence médiane</dt>
+                <dd id="bet-live-median-rt">—</dd>
+              </div>
+              <div>
+                <dt>RMSSD BLE</dt>
+                <dd id="bet-live-rmssd">—</dd>
+              </div>
+            </dl>
+            <div id="bet-summary-box" class="subcard" hidden>
+              <h3>Bilan séance BET</h3>
+              <ul id="bet-summary-list" class="clean-list"></ul>
+            </div>
+          </article>
+        </div>
+
+        <article class="card bet-arena-card">
+          <div class="bet-stimulus-stage" aria-live="assertive">
+            <span id="bet-task-tag" class="badge badge-neutral">En attente</span>
+            <div id="bet-stimulus-word" class="bet-stimulus-word" data-ink="NEUTRAL">PRÊT</div>
+            <p id="bet-feedback-line" class="helper-text">Touchez Démarrer BET pour lancer la séquence chronométrée.</p>
+          </div>
+
+          <div id="bet-stroop-controls" class="bet-stroop-grid">
+            <button type="button" class="btn bet-touch-btn bet-color-btn" data-bet-action="ROUGE" data-ink="ROUGE" disabled>ROUGE</button>
+            <button type="button" class="btn bet-touch-btn bet-color-btn" data-bet-action="BLEU" data-ink="BLEU" disabled>BLEU</button>
+            <button type="button" class="btn bet-touch-btn bet-color-btn" data-bet-action="VERT" data-ink="VERT" disabled>VERT</button>
+            <button type="button" class="btn bet-touch-btn bet-color-btn" data-bet-action="JAUNE" data-ink="JAUNE" disabled>JAUNE</button>
+          </div>
+
+          <div id="bet-gonogo-controls" class="bet-gonogo-wrap" hidden>
+            <button id="bet-go-btn" type="button" class="btn bet-touch-btn bet-go-btn" data-bet-action="GO" disabled>
+              GO — RÉAGIR
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- 4. DEBRIEF & TRANSFERT -->
+      <section id="panel-debrief" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-debrief" hidden>
+        <div class="grid-two">
+          <article class="card">
+            <div class="card-header">
+              <h2>Débrief 30 secondes</h2>
+            </div>
+            <form id="debrief-form" class="stack-sm">
+              <div class="grid-two-compact">
+                <div class="field-group">
+                  <label class="field-label" for="debrief-rpe-physical">RPE Physique (1..10)</label>
+                  <input id="debrief-rpe-physical" class="text-input" type="number" min="1" max="10" value="6" required />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="debrief-rpe-mental">RPE Mental (1..10)</label>
+                  <input id="debrief-rpe-mental" class="text-input" type="number" min="1" max="10" value="5" required />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="debrief-mac-posture">Posture cognitive MAC</label>
+                <select id="debrief-mac-posture" class="text-input">
+                  <option value="acceptance">Acceptation / Défusion (acceptance)</option>
+                  <option value="struggle">Lutte / Évitement (struggle)</option>
+                </select>
+              </div>
+
+              <div class="grid-two-compact">
+                <div class="field-group">
+                  <label class="field-label" for="debrief-ifthen-planned">Plans Si-Alors déclenchés</label>
+                  <input id="debrief-ifthen-planned" class="text-input" type="number" min="0" max="20" value="2" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="debrief-ifthen-executed">Plans Si-Alors exécutés</label>
+                  <input id="debrief-ifthen-executed" class="text-input" type="number" min="0" max="20" value="2" />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="debrief-note">Note courte terrain</label>
+                <input id="debrief-note" class="text-input" type="text" maxlength="200" placeholder="Ex. : Relâchement mâchoire efficace sur le dernier intervalle" />
+              </div>
+
+              <div class="action-row">
+                <button type="submit" class="btn btn-primary">Enregistrer le débrief</button>
+                <button id="export-intervals-btn" type="button" class="btn btn-secondary">Envoyer vers Intervals.icu</button>
+                <button id="export-drive-btn" type="button" class="btn btn-ghost">Sauver sur Google Drive</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Métriques de transfert terrain</h2>
+            </div>
+            <dl class="metrics-mini-grid">
+              <div>
+                <dt>Ratio Mental / Physique</dt>
+                <dd id="transfer-ratio">—</dd>
+              </div>
+              <div>
+                <dt>Exécution Si-Alors</dt>
+                <dd id="transfer-ifthen-rate">—</dd>
+              </div>
+              <div>
+                <dt>Acceptation MAC</dt>
+                <dd id="transfer-mac-rate">—</dd>
+              </div>
+              <div>
+                <dt>Coût Stroop moyen</dt>
+                <dd id="transfer-stroop-cost">—</dd>
+              </div>
+              <div>
+                <dt>Pente fatigue BET</dt>
+                <dd id="transfer-fatigue-slope">—</dd>
+              </div>
+              <div>
+                <dt>Échantillons</dt>
+                <dd id="transfer-samples">0</dd>
+              </div>
+            </dl>
+            <div id="transfer-chart-container" class="chart-box" aria-label="Graphique de transfert"></div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>Historique récent (Débriefs &amp; BET)</h2>
+          </div>
+          <div id="history-list" class="stack-sm"></div>
+        </article>
+      </section>
+
+      <!-- 5. REGLAGES -->
+      <section id="panel-settings" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-settings" hidden>
+        <div class="grid-two">
+          <article class="card">
+            <div class="card-header">
+              <h2>Coffre-fort unifié (GLOBAL_ATHLETE_VAULT_V1)</h2>
+            </div>
+            <form id="vault-form" class="stack-sm">
+              <div class="field-group">
+                <label class="field-label" for="vault-intervals-id">INTERVALS_ATHLETE_ID</label>
+                <input id="vault-intervals-id" class="text-input" type="text" autocomplete="off" placeholder="0 ou i12345" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="vault-intervals-key">INTERVALS_API_KEY</label>
+                <input id="vault-intervals-key" class="text-input" type="password" autocomplete="off" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="vault-gemini-key">GEMINI_API_KEY</label>
+                <input id="vault-gemini-key" class="text-input" type="password" autocomplete="off" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="vault-llm-model">LLM_MODEL <span id="llm-model-score" class="badge badge-neutral">—</span></label>
+                <input id="vault-llm-model" class="text-input" type="text" list="llm-model-suggestions" placeholder="gemini-3.5-flash" />
+                <datalist id="llm-model-suggestions">
+                  <option value="gemini-3.5-flash"></option>
+                  <option value="gemini-3.5-pro"></option>
+                  <option value="gemini-2.5-flash"></option>
+                  <option value="gemini-2.5-pro"></option>
+                </datalist>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="vault-drive-url">DRIVE_WEBHOOK_URL</label>
+                <input id="vault-drive-url" class="text-input" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="vault-drive-secret">DRIVE_WEBHOOK_SECRET</label>
+                <input id="vault-drive-secret" class="text-input" type="password" autocomplete="off" />
+              </div>
+              <div class="action-row">
+                <button type="submit" class="btn btn-primary">Sauvegarder le coffre-fort</button>
+                <button id="vault-reset-btn" type="button" class="btn btn-danger">Réinitialiser</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Données locales (WEBMENTAL_STATE_V1)</h2>
+            </div>
+            <p class="helper-text">
+              Toutes vos sessions, plans Si-Alors et bilans BET sont stockés localement. Exportez ou importez votre état JSON sans transmission externe.
+            </p>
+            <div class="action-row">
+              <button id="state-export-btn" type="button" class="btn btn-secondary">Exporter JSON local</button>
+              <label class="btn btn-ghost file-btn" for="state-import-input">Importer JSON local</label>
+              <input id="state-import-input" type="file" accept="application/json" hidden />
+            </div>
+            <p id="state-storage-summary" class="helper-text"></p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
