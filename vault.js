@@ -34,6 +34,42 @@ export const DEFAULT_VAULT = Object.freeze({
 });
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MAX_SAFE_COPY_DEPTH = 64;
+
+/**
+ * Nettoie récursivement une valeur brute contre toute pollution de prototype.
+ * @template T
+ * @param {T} value
+ * @param {number} [depth=0]
+ * @returns {T}
+ */
+function sanitizeSafeValue(value, depth = 0) {
+  if (depth > MAX_SAFE_COPY_DEPTH) {
+    throw new Error("Profondeur JSON excessive dans le coffre-fort.");
+  }
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return /** @type {T} */ (
+      value.map((item) => sanitizeSafeValue(item, depth + 1))
+    );
+  }
+  const clean = {};
+  for (const key of Object.keys(value)) {
+    if (DANGEROUS_KEYS.has(key)) continue;
+    Object.defineProperty(clean, key, {
+      value: sanitizeSafeValue(
+        /** @type {Record<string, unknown>} */ (value)[key],
+        depth + 1
+      ),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+  return /** @type {T} */ (clean);
+}
 
 /**
  * Retourne `globalThis.localStorage` s'il est accessible sans exception, sinon `null`.
@@ -69,25 +105,17 @@ function getSafeLocalStorage() {
 }
 
 /**
- * Copie les propriétés sûres d'un objet brut vers un objet neuf sans pollution de prototype.
+ * Copie récursivement les propriétés sûres d'un objet brut vers un objet neuf
+ * sans pollution de prototype (avec garde de profondeur).
  * @param {unknown} source
+ * @param {number} [depth=0]
  * @returns {Record<string, unknown>}
  */
-export function copySafeProperties(source) {
-  const clean = {};
+export function copySafeProperties(source, depth = 0) {
   if (!source || typeof source !== "object" || Array.isArray(source)) {
-    return clean;
+    return {};
   }
-  for (const key of Object.keys(source)) {
-    if (DANGEROUS_KEYS.has(key)) continue;
-    Object.defineProperty(clean, key, {
-      value: source[key],
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
-  }
-  return clean;
+  return /** @type {Record<string, unknown>} */ (sanitizeSafeValue(source, depth));
 }
 
 /**

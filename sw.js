@@ -1,9 +1,9 @@
-/**
- * Service Worker WebMental — stratégie Cache-First stricte pour les ressources locales
+﻿/**
+ * Service Worker WebMental â€” stratÃ©gie Cache-First stricte pour les ressources locales
  * et Network-Only stricte pour les API externes (Intervals.icu, Gemini, Google Apps Script).
  */
 
-const CACHE_NAME = "webmental-v1";
+const CACHE_NAME = "webmental-v4";
 
 const PRECACHE_ASSETS = [
   "./",
@@ -17,6 +17,8 @@ const PRECACHE_ASSETS = [
   "./bleHr.js",
   "./intervalsClient.js",
   "./geminiClient.js",
+  "./gemini-help-widget.js",
+  "./gemini-help-init.js",
   "./vault.js",
   "./outbox.js",
   "./driveSync.js",

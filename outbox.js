@@ -11,6 +11,44 @@ export const DB_VERSION = 1;
 export const STORE_NAME = "outbox";
 export const FALLBACK_STORAGE_KEY = "APP_OUTBOX_FALLBACK_V1";
 
+const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MAX_SANITIZE_DEPTH = 64;
+
+/**
+ * Nettoie récursivement une valeur JSON pour bloquer toute pollution de prototype.
+ * @template T
+ * @param {T} value
+ * @param {number} [depth=0]
+ * @returns {T}
+ */
+function sanitizeJsonValue(value, depth = 0) {
+  if (depth > MAX_SANITIZE_DEPTH) {
+    throw new Error("Profondeur JSON excessive dans l'outbox.");
+  }
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return /** @type {T} */ (
+      value.map((item) => sanitizeJsonValue(item, depth + 1))
+    );
+  }
+  const clean = {};
+  for (const key of Object.keys(value)) {
+    if (DANGEROUS_KEYS.has(key)) continue;
+    Object.defineProperty(clean, key, {
+      value: sanitizeJsonValue(
+        /** @type {Record<string, unknown>} */ (value)[key],
+        depth + 1
+      ),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+  return /** @type {T} */ (clean);
+}
+
 /**
  * Vérifie si `globalThis.indexedDB` est utilisable.
  * @returns {IDBFactory | null}
@@ -160,7 +198,7 @@ export function createOutbox({
       try {
         const raw = ls.getItem(effectiveFallbackKey);
         if (!raw) return [];
-        const parsed = JSON.parse(raw);
+        const parsed = sanitizeJsonValue(JSON.parse(raw));
         return Array.isArray(parsed) ? parsed : [];
       } catch {
         return [];
